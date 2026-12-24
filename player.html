@@ -7,10 +7,12 @@
   html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas { width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); }
+  video { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: none; }
 </style>
 </head>
 <body>
 <canvas id="stage" width="1280" height="720"></canvas>
+<video id="intro" src="pre/intro.mp4" preload="auto" playsinline></video>
 <script>
 (function () {
   var forced = new URLSearchParams(location.search).get("force");
@@ -20,13 +22,32 @@
   else name = Math.random() < 0.01 ? "turret" : "alternate";
   if (["winter", "halloween", "turret", "alternate"].indexOf(forced) !== -1) name = forced;
 
+  // The Newgrounds intro plays after PLAY on the non-holiday preloaders only
+  var video = document.getElementById("intro"), started = false, done = false;
+  function close() {
+    if (done) return;
+    done = true;
+    window.parent.postMessage("closePreloader", "*");
+  }
+  window.onPlay = function () {
+    if (name !== "alternate" && name !== "turret") return close();
+    if (started) return;
+    started = true;
+    video.style.display = "block";
+    video.addEventListener("ended", close);
+    video.addEventListener("error", close);
+    var p = video.play();   // called from the click, so sound is allowed
+    if (p) p.catch(close);
+  };
+
   function go(n) { location.search = n ? "?force=" + n : ""; }
+  window.regular      = function () { go("alternate"); };
   window.forceturret  = function () { go("turret"); };
   window.halloween    = function () { go("halloween"); };
   window.xmas         = function () { go("winter"); };
   window.resetHoliday = function () { go(""); };
   window.addEventListener("message", function (e) {
-    if (["forceturret", "halloween", "xmas", "resetHoliday"].indexOf(e.data) !== -1) window[e.data]();
+    if (["regular", "forceturret", "halloween", "xmas", "resetHoliday"].indexOf(e.data) !== -1) window[e.data]();
   });
 
   ["canvas.js", name + ".js", "engine.js"].forEach(function (file) {

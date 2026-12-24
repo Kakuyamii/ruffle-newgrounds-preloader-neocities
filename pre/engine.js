@@ -73,7 +73,7 @@
   canvas.addEventListener("click", function (e) {
     var id = buttonAt(e);
     if (id === null) return;
-    if (id === DATA.play) window.parent.postMessage("closePreloader", "*");
+    if (id === DATA.play) window.onPlay();
     else window.open("http://www.newgrounds.com", "_blank");
   });
   function step() {
