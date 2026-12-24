@@ -17,7 +17,7 @@
       var o = items[i][1];
       if (!o.k) { item(g, o, color, key + "/" + items[i][0]); continue; }
       var mask = layer(g), body = layer(g), end = o.k;          // masked group
-      item(mask, o, color, key + "/m");
+      item(mask, o, cx([0, 0, 0, 255, 256, 256, 256, 256]), key + "/m"); // Flash masks ignore alpha
       while (i + 1 < items.length && items[i + 1][0] <= end) {
         i++; item(body, items[i][1], color, key + "/" + items[i][0]);
       }
