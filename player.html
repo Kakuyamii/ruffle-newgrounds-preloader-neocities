@@ -1,162 +1,40 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="utf-8">
-  <style>
-    * { margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
-    body { position: relative; }
-
-    /* Clickable area over the PLAY button.
-       --u is 1% of the displayed SWF height (the stage is 16:9, centered),
-       so the box stays on the button in narrow windows and on phones too. */
-    #hitbox {
-      --u: min(1vh, 0.5625vw);
-      position: absolute;
-      left: 50%;
-      top: calc(50% + var(--u) * 21.67);   /* winter / halloween / turret button */
-      width: calc(var(--u) * 45.6);
-      height: calc(var(--u) * 13.33);
-      transform: translate(-50%, -50%);
-      cursor: default;            /* switches to pointer once clickable */
-      z-index: 10;
-      /* Debug: uncomment to see the area */
-      /* background: rgba(255, 0, 0, 0.4); */
-    }
-    #hitbox.ready { cursor: pointer; }
-    /* the alternate SWF's button sits lower */
-    #hitbox.alternate {
-      top: calc(50% + var(--u) * 25.83);
-      width: calc(var(--u) * 44.44);
-      height: calc(var(--u) * 12.78);
-    }
-  </style>
-  <script>
-    window.RufflePlayer = window.RufflePlayer || {};
-    window.RufflePlayer.config = {
-      publicPath:      "/ruffle-newgrounds-preloader-neocities/ruffle/",
-      autoplay:        "on",
-      unmuteOverlay:   "hidden",
-      splashScreen:    false,
-      contextMenu:     "off",
-      backgroundColor: "#000000",
-      polyfills:       false
-    };
-  </script>
-  <script src="/ruffle-newgrounds-preloader-neocities/ruffle/ruffle.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); }
+</style>
 </head>
 <body>
-  <div id="player-wrap" style="width:100%;height:100%;"></div>
-  <div id="hitbox"></div>
-  <script>
-    window.addEventListener("DOMContentLoaded", function () {
-      var ruffle = window.RufflePlayer.newest();
-      var player = ruffle.createPlayer();
-      player.style.width   = "100%";
-      player.style.height  = "100%";
-      player.style.display = "block";
-      document.getElementById("player-wrap").appendChild(player);
+<canvas id="stage" width="1280" height="720"></canvas>
+<script>
+(function () {
+  var forced = new URLSearchParams(location.search).get("force");
+  var month = new Date().getMonth(), name;
+  if (month === 9) name = "halloween";
+  else if ((month >= 5 && month <= 8) || month === 11) name = "winter";
+  else name = Math.random() < 0.01 ? "turret" : "alternate";
+  if (["winter", "halloween", "turret", "alternate"].indexOf(forced) !== -1) name = forced;
 
-      var hitbox        = document.getElementById("hitbox");
-      var monthOverride = null; // null = auto
-      var readyForClick = false;
-      var readyTimer    = null;
+  function go(n) { location.search = n ? "?force=" + n : ""; }
+  window.forceturret  = function () { go("turret"); };
+  window.halloween    = function () { go("halloween"); };
+  window.xmas         = function () { go("winter"); };
+  window.resetHoliday = function () { go(""); };
+  window.addEventListener("message", function (e) {
+    if (["forceturret", "halloween", "xmas", "resetHoliday"].indexOf(e.data) !== -1) window[e.data]();
+  });
 
-      function pickSwf() {
-        var month = monthOverride !== null ? monthOverride : new Date().getMonth();
-
-        if (month === 9) {
-          // October - Halloween
-          return { url: "ng_halloween_preloaderNEOCITIES.swf", delay: 3000 };
-        } else if ((month >= 5 && month <= 8) || month === 11) {
-          // June-Sep + December - Winter
-          return { url: "ng_winter_preloaderNEOCITIES.swf", delay: 3000 };
-        } else if (Math.floor(Math.random() * 100) === 0) {
-          // 1% turret chance outside holiday months
-          return { url: "ng_turret_preloaderNEOCITIES.swf", delay: 3000 };
-        } else {
-          return { url: "ng_alternate_preloaderNEOCITIES.swf", delay: 2001 };
-        }
-      }
-
-      function loadPreloader(forceSwf) {
-        var chosen = forceSwf || pickSwf();
-        console.log("[preloader] Loading:", chosen.url);
-
-        // Reset click state on every (re)load
-        readyForClick = false;
-        hitbox.classList.remove("ready");
-        hitbox.classList.toggle("alternate", chosen.url.indexOf("alternate") !== -1);
-        clearTimeout(readyTimer);
-        readyTimer = setTimeout(function () {
-          readyForClick = true;
-          hitbox.classList.add("ready");
-          console.log("[preloader] Ready to accept click");
-        }, chosen.delay);
-
-        player.ruffle().load({
-          url:             chosen.url,
-          autoplay:        "on",
-          unmuteOverlay:   "hidden",
-          splashScreen:    false,
-          contextMenu:     "off",
-          backgroundColor: "#000000"
-        });
-      }
-
-      // Attached once, so reloads don't stack duplicate listeners
-      hitbox.addEventListener("click", function () {
-        if (readyForClick) {
-          console.log("[preloader] Click detected, sending closePreloader");
-          window.parent.postMessage("closePreloader", "*");
-        }
-      });
-
-      function reloadWith(swfObj) {
-        document.getElementById("player-wrap").innerHTML = "";
-        var newPlayer = ruffle.createPlayer();
-        newPlayer.style.width   = "100%";
-        newPlayer.style.height  = "100%";
-        newPlayer.style.display = "block";
-        document.getElementById("player-wrap").appendChild(newPlayer);
-        player = newPlayer;
-        loadPreloader(swfObj);
-      }
-
-      // Console commands
-      window.forceturret = function () {
-        console.log("[preloader] Forcing turret preloader...");
-        reloadWith({ url: "ng_turret_preloaderNEOCITIES.swf", delay: 3000 });
-      };
-
-      window.halloween = function () {
-        monthOverride = 9;
-        console.log("[preloader] Forcing Halloween preloader. SPOOKY!");
-        reloadWith({ url: "ng_halloween_preloaderNEOCITIES.swf", delay: 3000 });
-      };
-
-      window.xmas = function () {
-        monthOverride = 11;
-        console.log("[preloader] Forcing winter preloader. BRRRR!");
-        reloadWith({ url: "ng_winter_preloaderNEOCITIES.swf", delay: 3000 });
-      };
-
-      window.resetHoliday = function () {
-        monthOverride = null;
-        console.log("[preloader] Reset to automatic.");
-        reloadWith(null); // null = let pickSwf() decide naturally
-      };
-
-      window.addEventListener("message", function (e) {
-        if (e.data === "forceturret")  window.forceturret();
-        if (e.data === "halloween")    window.halloween();
-        if (e.data === "xmas")         window.xmas();
-        if (e.data === "resetHoliday") window.resetHoliday();
-      });
-
-      console.log("[preloader] Console commands: forceturret() | halloween() | xmas() | resetHoliday()");
-      loadPreloader(null);
-    });
-  </script>
+  ["canvas.js", name + ".js", "engine.js"].forEach(function (file) {
+    var s = document.createElement("script");
+    s.src = "pre/" + file; s.async = false;
+    document.body.appendChild(s);
+  });
+})();
+</script>
 </body>
 </html>
