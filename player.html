@@ -7,13 +7,16 @@
     html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
     body { position: relative; }
 
-    /* Clickable area over the PLAY button */
+    /* Clickable area over the PLAY button.
+       --u is 1% of the displayed SWF height (the stage is 16:9, centered),
+       so the box stays on the button in narrow windows and on phones too. */
     #hitbox {
+      --u: min(1vh, 0.5625vw);
       position: absolute;
       left: 50%;
-      top: calc(50% + 26vh);      /* button center, below the middle */
-      width: 47vh;
-      height: 17.4vh;
+      top: calc(50% + var(--u) * 21.67);   /* winter / halloween / turret button */
+      width: calc(var(--u) * 45.6);
+      height: calc(var(--u) * 13.33);
       transform: translate(-50%, -50%);
       cursor: default;            /* switches to pointer once clickable */
       z-index: 10;
@@ -21,6 +24,12 @@
       /* background: rgba(255, 0, 0, 0.4); */
     }
     #hitbox.ready { cursor: pointer; }
+    /* the alternate SWF's button sits lower */
+    #hitbox.alternate {
+      top: calc(50% + var(--u) * 25.83);
+      width: calc(var(--u) * 44.44);
+      height: calc(var(--u) * 12.78);
+    }
   </style>
   <script>
     window.RufflePlayer = window.RufflePlayer || {};
@@ -77,6 +86,7 @@
         // Reset click state on every (re)load
         readyForClick = false;
         hitbox.classList.remove("ready");
+        hitbox.classList.toggle("alternate", chosen.url.indexOf("alternate") !== -1);
         clearTimeout(readyTimer);
         readyTimer = setTimeout(function () {
           readyForClick = true;
