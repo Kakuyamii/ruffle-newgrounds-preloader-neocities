@@ -55,7 +55,7 @@
   }
   function draw() {
     hits = [];
-    ctx.fillStyle = DATA.bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save(); ctx.transform(canvas.width / 640 / 20, 0, 0, canvas.height / 360 / 20, 0, 0); // transform, not scale: masks copy it
     list(ctx, DATA.root, cx([0, 0, 0, 0, 256, 256, 256, 256]), "root");
     ctx.restore();
